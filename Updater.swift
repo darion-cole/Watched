@@ -59,10 +59,10 @@ final class Updater: NSObject {
         }
     }
 
-    /// Check shortly after launch, then every 6 hours while the app is open.
+    /// Called once the first page has loaded; checks then and every 6 hours while the app is open.
     func start() {
         Task {
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
             await check(userInitiated: false)
         }
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in
@@ -71,7 +71,18 @@ final class Updater: NSObject {
     }
 
     @objc func checkNow(_ sender: Any?) { Task { await check(userInitiated: true) } }
-    @objc func setToken(_ sender: Any?) { promptForToken() }
+    @objc func setToken(_ sender: Any?) { Task { await promptForToken() } }
+
+    /// Shows an alert as a sheet on the main window, so it never freezes the page behind it.
+    private func present(_ alert: NSAlert) async -> NSApplication.ModalResponse {
+        guard let w = NSApp.mainWindow ?? NSApp.windows.first(where: { $0.isVisible }) else {
+            return alert.runModal()
+        }
+        if let existing = w.attachedSheet { w.endSheet(existing) }
+        return await withCheckedContinuation { cont in
+            alert.beginSheetModal(for: w) { cont.resume(returning: $0) }
+        }
+    }
 
     func check(userInitiated: Bool) async {
         guard !isChecking else { return }
@@ -90,7 +101,7 @@ final class Updater: NSObject {
                 // Private repo without a (valid) token. Ask once automatically, or whenever the user asks.
                 if userInitiated || !UserDefaults.standard.bool(forKey: askedForTokenKey) {
                     UserDefaults.standard.set(true, forKey: askedForTokenKey)
-                    promptForToken()
+                    await promptForToken()
                 }
                 return
             }
@@ -100,7 +111,7 @@ final class Updater: NSObject {
             let latest = Int(release.tag_name.replacingOccurrences(of: "build-", with: "")) ?? 0
             guard latest > currentBuild,
                   let asset = release.assets.first(where: { $0.name.hasSuffix(".zip") }) else {
-                if userInitiated { inform("You're up to date", "You have the latest version (build \(currentBuild)).") }
+                if userInitiated { await inform("You're up to date", "You have the latest version (build \(currentBuild)).") }
                 return
             }
 
@@ -109,18 +120,18 @@ final class Updater: NSObject {
             alert.informativeText = "Build \(latest) is ready (you have build \(currentBuild)). Install it and relaunch now?"
             alert.addButton(withTitle: "Install and Relaunch")
             alert.addButton(withTitle: "Later")
-            if alert.runModal() == .alertFirstButtonReturn {
+            if await present(alert) == .alertFirstButtonReturn {
                 try await install(assetURL: asset.url)
             }
         } catch {
-            if userInitiated { inform("Couldn't check for updates", error.localizedDescription) }
+            if userInitiated { await inform("Couldn't check for updates", error.localizedDescription) }
         }
     }
 
     private func install(assetURL: String) async throws {
         let current = Bundle.main.bundleURL
         if current.path.contains("/AppTranslocation/") {
-            inform("Move Watched to Applications first",
+            await inform("Move Watched to Applications first",
                    "macOS is running Watched from a temporary location, so it can't update itself. " +
                    "Drag it into Applications, run the quarantine command once, and reopen it.")
             return
@@ -168,7 +179,7 @@ final class Updater: NSObject {
         guard p.terminationStatus == 0 else { throw URLError(.cannotDecodeContentData) }
     }
 
-    func promptForToken() {
+    func promptForToken() async {
         let alert = NSAlert()
         alert.messageText = "Connect Watched to GitHub for updates"
         alert.informativeText = """
@@ -185,22 +196,22 @@ final class Updater: NSObject {
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
 
-        switch alert.runModal() {
+        switch await present(alert) {
         case .alertFirstButtonReturn:
             token = field.stringValue
-            Task { await check(userInitiated: true) }
+            Task { await self.check(userInitiated: true) }
         case .alertSecondButtonReturn:
             NSWorkspace.shared.open(URL(string: "https://github.com/settings/personal-access-tokens/new")!)
-            promptForToken()
+            await promptForToken()
         default:
             break
         }
     }
 
-    private func inform(_ title: String, _ text: String) {
+    private func inform(_ title: String, _ text: String) async {
         let a = NSAlert()
         a.messageText = title
         a.informativeText = text
-        a.runModal()
+        _ = await present(a)
     }
 }

@@ -4,9 +4,13 @@ A lightweight native macOS wrapper for watched.cx, built on WebKit.
 
 - Fast and light: uses the system WebKit engine (no bundled Chromium), hardware video decode, persistent cache and login
 - Routes through Cloudflare WARP: if WARP is in Proxy mode (`warp-cli mode proxy`, port 40000) the app uses it automatically; in normal WARP mode all traffic is already tunneled
-- Built-in ad & tracker blocker (View → Block Ads & Trackers), plus a loading bar
+- Ad & tracker blocker (View → Block Ads & Trackers), plus a loading bar
 - Cast with Chrome (⌘⇧C): opens the current page in Chrome, since Chromecast only works through Chrome
 - Automatic updates from this repo's GitHub releases (Watched → Check for Updates…)
+- Resumes on the page you were last on
+- Keyboard controls for any player: Space play/pause, ← / → skip 10 seconds, F full screen
+- Ad blocklist updates itself from `blocklist.json` in this repo — add a domain there and every install picks it up within a few hours, no new build needed
+- Shows a clear message with Try Again / Go Home instead of a blank window when a page can't load
 - Hides the Anime section
 - Blocks pop-ups and off-site redirects
 - Window title shows the route in use ("via WARP proxy" or "direct")
