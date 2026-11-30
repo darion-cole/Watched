@@ -7,8 +7,12 @@ APP="Watched.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 
-swiftc -O -parse-as-library -target "$(uname -m)-apple-macos14.0" main.swift -o "$APP/Contents/MacOS/Watched"
+swiftc -O -parse-as-library -target "$(uname -m)-apple-macos14.0" *.swift -o "$APP/Contents/MacOS/Watched"
 cp Info.plist "$APP/Contents/Info.plist"
+# In CI, stamp the build number so the app can compare itself to release tags (build-N).
+if [ -n "${GITHUB_RUN_NUMBER:-}" ]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" "$APP/Contents/Info.plist"
+fi
 
 # App icon: build an .icns from the 1024px master
 ICONSET="$(mktemp -d)/AppIcon.iconset"

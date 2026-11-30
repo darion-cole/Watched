@@ -165,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             await self.loadBlocker()
             self.webView.load(URLRequest(url: homeURL))
         }
+        Updater.shared.start()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -256,6 +257,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu()
+        let upd = NSMenuItem(title: "Check for Updates…", action: #selector(Updater.checkNow(_:)), keyEquivalent: "")
+        upd.target = Updater.shared
+        appMenu.addItem(upd)
+        let tok = NSMenuItem(title: "GitHub Token for Updates…", action: #selector(Updater.setToken(_:)), keyEquivalent: "")
+        tok.target = Updater.shared
+        appMenu.addItem(tok)
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Hide Watched", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Quit Watched", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
