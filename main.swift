@@ -54,14 +54,26 @@ func warpProxyAvailable() -> Bool {
     return result == 0
 }
 
-/// Hides Anime links with plain CSS (no per-change JavaScript, so it costs nothing while browsing).
+let reduceEffectsKey = "reduceEffects"
+
+/// Hides Anime links with plain CSS. Deliberately avoids :has(), which forces WebKit to
+/// re-check selectors when big pages (like Home) are torn down.
 let hideAnimeJS = """
 (function () {
   var s = document.createElement('style');
-  s.textContent = `
-    a[href^="/anime"], a[href*="watched.cx/anime"],
-    li:has(> a[href^="/anime"]), li:has(> a[href*="watched.cx/anime"]) { display: none !important; }
-  `;
+  s.textContent = 'a[href^="/anime"], a[href*="watched.cx/anime"] { display: none !important; }';
+  document.documentElement.appendChild(s);
+})();
+"""
+
+/// Swaps the site's frosted-glass blur on its nav bars for a solid bar. Live blur over the
+/// image-heavy Home page is the most expensive thing WebKit draws there.
+let reduceEffectsJS = """
+(function () {
+  var s = document.createElement('style');
+  s.textContent = 'nav[style*="backdrop-filter"], [data-nav-glass] {' +
+    ' backdrop-filter: none !important; -webkit-backdrop-filter: none !important;' +
+    ' background-color: rgba(10, 10, 12, 0.92) !important; }';
   document.documentElement.appendChild(s);
 })();
 """
@@ -217,7 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var blockAds: Bool { UserDefaults.standard.bool(forKey: blockAdsKey) }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        UserDefaults.standard.register(defaults: [blockAdsKey: true])
+        UserDefaults.standard.register(defaults: [blockAdsKey: true, reduceEffectsKey: true])
 
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()            // persistent cache + logins
@@ -233,8 +245,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
 
         let ucc = config.userContentController
-        ucc.addUserScript(WKUserScript(source: hideAnimeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        ucc.addUserScript(WKUserScript(source: keyControlsJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        installUserScripts(ucc)
         ucc.add(self, name: "watched")
 
         webView = WKWebView(frame: .zero, configuration: config)
@@ -294,6 +305,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    // MARK: Page scripts
+
+    func installUserScripts(_ ucc: WKUserContentController) {
+        ucc.removeAllUserScripts()
+        ucc.addUserScript(WKUserScript(source: hideAnimeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if UserDefaults.standard.bool(forKey: reduceEffectsKey) {
+            ucc.addUserScript(WKUserScript(source: reduceEffectsJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        ucc.addUserScript(WKUserScript(source: keyControlsJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    }
+
+    @objc func toggleReduceEffects(_ sender: NSMenuItem) {
+        let on = !UserDefaults.standard.bool(forKey: reduceEffectsKey)
+        UserDefaults.standard.set(on, forKey: reduceEffectsKey)
+        sender.state = on ? .on : .off
+        installUserScripts(webView.configuration.userContentController)
+        webView.reload()
+    }
 
     // MARK: Loading
 
@@ -489,6 +519,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         blockMenuItem.target = self
         blockMenuItem.state = blockAds ? .on : .off
         viewMenu.addItem(blockMenuItem)
+        let fx = NSMenuItem(title: "Reduce Visual Effects (Faster)", action: #selector(toggleReduceEffects(_:)), keyEquivalent: "")
+        fx.target = self
+        fx.state = UserDefaults.standard.bool(forKey: reduceEffectsKey) ? .on : .off
+        viewMenu.addItem(fx)
         viewMenu.addItem(.separator())
         let fs = NSMenuItem(title: "Toggle Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         fs.keyEquivalentModifierMask = [.command, .control]

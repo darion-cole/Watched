@@ -10,10 +10,12 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Build Watched.app
+        env:
+          ARCH: arm64
         run: bash build.sh
       - name: Zip
         run: ditto -c -k --keepParent Watched.app Watched-macOS.zip
