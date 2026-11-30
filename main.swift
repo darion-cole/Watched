@@ -5,7 +5,7 @@
 // - Space / ← / → / F control whichever video player the site uses
 // - Routes through Cloudflare WARP's local proxy if it's running in Proxy mode,
 //   otherwise connects directly (which is still tunneled when WARP is in normal mode)
-// - Hides the Anime section, blocks pop-ups and off-site redirects
+// - Blocks pop-ups and off-site redirects
 // Requires macOS 14+.
 
 import Cocoa
@@ -55,16 +55,6 @@ func warpProxyAvailable() -> Bool {
 }
 
 let reduceEffectsKey = "reduceEffects"
-
-/// Hides Anime links with plain CSS. Deliberately avoids :has(), which forces WebKit to
-/// re-check selectors when big pages (like Home) are torn down.
-let hideAnimeJS = """
-(function () {
-  var s = document.createElement('style');
-  s.textContent = 'a[href^="/anime"], a[href*="watched.cx/anime"] { display: none !important; }';
-  document.documentElement.appendChild(s);
-})();
-"""
 
 /// Swaps the site's frosted-glass blur on its nav bars for a solid bar. Live blur over the
 /// image-heavy Home page is the most expensive thing WebKit draws there.
@@ -310,7 +300,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func installUserScripts(_ ucc: WKUserContentController) {
         ucc.removeAllUserScripts()
-        ucc.addUserScript(WKUserScript(source: hideAnimeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         if UserDefaults.standard.bool(forKey: reduceEffectsKey) {
             ucc.addUserScript(WKUserScript(source: reduceEffectsJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -329,8 +318,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func resumeURL() -> URL? {
         guard let s = UserDefaults.standard.string(forKey: lastURLKey), let url = URL(string: s),
-              let host = url.host, isAllowedHost(host), !hostMatches(host, challengeHosts),
-              !url.path.lowercased().hasPrefix("/anime") else { return nil }
+              let host = url.host, isAllowedHost(host), !hostMatches(host, challengeHosts) else { return nil }
         return url
     }
 
@@ -396,7 +384,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func urlChanged(_ url: URL?) {
         guard let url, let host = url.host, isAllowedHost(host), !hostMatches(host, challengeHosts) else { return }
-        if url.path.lowercased().hasPrefix("/anime") { load(homeURL); return }
         UserDefaults.standard.set(url.absoluteString, forKey: lastURLKey)   // resume here next launch
     }
 

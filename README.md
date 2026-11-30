@@ -12,7 +12,6 @@ A lightweight native macOS wrapper for watched.cx, built on WebKit.
 - Ad blocklist updates itself from `blocklist.json` in this repo — add a domain there and every install picks it up within a few hours, no new build needed
 - Shows a clear message with Try Again / Go Home instead of a blank window when a page can't load
 - View → Reduce Visual Effects (on by default): swaps the site's frosted-glass nav blur for a solid bar to cut stutter on Home
-- Hides the Anime section
 - Blocks pop-ups and off-site redirects
 - Window title shows the route in use ("via WARP proxy" or "direct")
 
