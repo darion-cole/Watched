@@ -75,7 +75,7 @@ final class Blocker {
         let json = rulesJSON(clean(cachedDomains ?? builtinBlockedDomains))
         let hash = stableHash(json)
         if UserDefaults.standard.string(forKey: hashKey) == hash,
-           let existing = try? await store.lookUpContentRuleList(forIdentifier: identifier) {
+           let existing = await lookUp(store) {
             list = existing
             return
         }
@@ -84,6 +84,12 @@ final class Blocker {
             UserDefaults.standard.set(hash, forKey: hashKey)
         } catch {
             NSLog("Watched: blocklist failed to compile: \(error)")
+        }
+    }
+
+    private func lookUp(_ store: WKContentRuleListStore) async -> WKContentRuleList? {
+        await withCheckedContinuation { cont in
+            store.lookUpContentRuleList(forIdentifier: identifier) { list, _ in cont.resume(returning: list) }
         }
     }
 
