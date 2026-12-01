@@ -7,6 +7,7 @@ A lightweight native macOS wrapper for watched.cx, built on WebKit.
 - Ad & tracker blocker (View → Block Ads & Trackers), plus a loading bar
 - Cast with Chrome (⌘⇧C): opens the current page in Chrome, since Chromecast only works through Chrome
 - Automatic updates from this repo's GitHub releases (Watched → Check for Updates…)
+- Instant tab switching: Home, Movies, Shows and Live TV each stay loaded in their own page, so clicking between them just shows the one that is already rendered (video in a hidden tab is paused)
 - Resumes on the page you were last on
 - Keyboard controls for any player: Space play/pause, ← / → skip 10 seconds, F full screen
 - Ad blocklist updates itself from `blocklist.json` in this repo — add a domain there and every install picks it up within a few hours, no new build needed
