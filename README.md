@@ -1,41 +1,59 @@
 # Watched for Mac
 
-A lightweight native macOS wrapper for watched.cx, built on WebKit.
+A fast, lightweight Mac app for [watched.cx](https://watched.cx). It's built on Safari's own engine (WebKit), so it uses far less memory than a browser tab in Chrome and plays video with hardware decoding.
 
-- Fast and light: uses the system WebKit engine (no bundled Chromium), hardware video decode, persistent cache and login
-- Routes through Cloudflare WARP: if WARP is in Proxy mode (`warp-cli mode proxy`, port 40000) the app uses it automatically; in normal WARP mode all traffic is already tunneled
-- Ad & tracker blocker (View → Block Ads & Trackers), plus a loading bar
-- Cast with Chrome (⌘⇧C): opens the current page in Chrome, since Chromecast only works through Chrome
-- Automatic updates from this repo's GitHub releases (Watched → Check for Updates…)
-- Instant tab switching: Home, Movies, Shows and Live TV each stay loaded in their own page, so clicking between them just shows the one that is already rendered (video in a hidden tab is paused)
-- Resumes on the page you were last on
-- Keyboard controls for any player: Space play/pause, ← / → skip 10 seconds, F full screen
-- Ad blocklist updates itself from `blocklist.json` in this repo — add a domain there and every install picks it up within a few hours, no new build needed
-- Shows a clear message with Try Again / Go Home instead of a blank window when a page can't load
-- View → Reduce Visual Effects (on by default): swaps the site's frosted-glass nav blur for a solid bar to cut stutter on Home
-- Blocks pop-ups and off-site redirects
-- Window title shows the route in use ("via WARP proxy" or "direct")
+Watched for Mac is an unofficial, independent project. It is not affiliated with, endorsed by, or connected to watched.cx. The app doesn't host, store, or provide any content; it only displays the watched.cx website.
+
+If you enjoy it, you can support development on [Ko-fi](https://ko-fi.com/darioncole) ☕
+
+## Features
+
+- **Instant tab switching.** Home, Movies, Shows and Live TV each stay loaded, so switching between them is immediate. Video in a tab you leave is paused.
+- **Picks up where you left off.** Reopens on the page you were last on.
+- **Keyboard controls for any player.** Space to play or pause, ← / → to skip 10 seconds, F for full screen.
+- **Built-in ad and tracker blocking**, with a block list that updates itself. You can turn it off in View → Block Ads & Trackers.
+- **Pop-up and redirect blocking.** Ad pop-ups and redirects to other sites are stopped.
+- **Automatic updates.** The app checks for new versions and installs them with one click (Watched → Check for Updates…).
+- **Cast with Chrome** (⌘⇧C). Chromecast only works in Google Chrome, so this opens the current page there.
+- **Cloudflare WARP support.** If WARP is running in proxy mode, the app uses it automatically.
 
 ## Install
 
-Download `Watched-macOS.zip` from the latest release, unzip, and drag `Watched.app` to Applications.
-The build is ad-hoc signed, so the first time, right-click the app → Open, or run:
+Requires macOS 14 Sonoma or later on an Apple Silicon Mac (M1 or newer).
 
-    xattr -dr com.apple.quarantine /Applications/Watched.app
+1. Download `Watched-macOS.zip` from the [latest release](https://github.com/darion-cole/Watched/releases/latest).
+2. Unzip it and drag **Watched** into your **Applications** folder.
+3. Open it. Because the app isn't notarized by Apple, macOS will block it the first time:
+   - Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the message about Watched. Or:
+   - Run this once in Terminal:
 
-## Updates
+         xattr -dr com.apple.quarantine /Applications/Watched.app
 
-Watched checks for a newer release at launch and every 6 hours, and offers to install it and relaunch.
-Because this repo is private, it asks once for a fine-grained GitHub token with access only to
-darion-cole/Watched and the permission Contents: Read-only. The token is stored at
-`~/Library/Application Support/Watched/github-token`. Change it anytime from Watched → GitHub Token for Updates….
-
-## Build locally
-
-Requires macOS 14+ and Xcode Command Line Tools.
-
-    bash build.sh
+After that, updates install themselves.
 
 ## Shortcuts
 
-⌘⇧H Home · ⌘R Reload · ⌘[ Back · ⌘] Forward · ⌃⌘F Full screen · ⌘⇧C Cast with Chrome
+| Shortcut | Action |
+| --- | --- |
+| Space | Play / pause |
+| ← / → | Skip back / forward 10 seconds |
+| F | Full screen video |
+| ⌘⇧H | Home |
+| ⌘R | Reload |
+| ⌘[ / ⌘] | Back / forward |
+| ⌘⇧C | Cast with Chrome |
+| ⌃⌘F | Full screen window |
+
+## Troubleshooting
+
+- **The page won't load.** Check your internet connection. If watched.cx is blocked on your network, a VPN such as Cloudflare WARP (1.1.1.1) can help.
+- **A video player won't start.** Try turning off View → Block Ads & Trackers.
+- **The site looks slightly different from the browser.** View → Reduce Visual Effects swaps the site's blurred menu bar for a solid one to keep scrolling smooth. Turn it off to get the original look.
+
+## Building from source
+
+Requires macOS 14+ and the Xcode Command Line Tools (`xcode-select --install`).
+
+    bash build.sh
+
+New releases are built automatically by GitHub Actions on every push to `main`. The ad block list lives in [`blocklist.json`](blocklist.json); installed apps pick up changes to it within a few hours, with no new build needed.

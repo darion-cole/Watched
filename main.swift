@@ -3,8 +3,7 @@
 // - Self-updating ad/tracker blocker (toggle in View menu)
 // - Resumes on the page you were last on
 // - Space / ← / → / F control whichever video player the site uses
-// - Routes through Cloudflare WARP's local proxy if it's running in Proxy mode,
-//   otherwise connects directly (which is still tunneled when WARP is in normal mode)
+// - Uses Cloudflare WARP's local proxy automatically if WARP is running in Proxy mode
 // - Blocks pop-ups and off-site redirects
 // Requires macOS 14+.
 
@@ -15,6 +14,7 @@ import Network
 // MARK: - Settings
 
 let homeURL = URL(string: "https://watched.cx/home")!
+let kofiURL = URL(string: "https://ko-fi.com/darioncole")!
 /// Hosts allowed to load in the main window. Add one here if a login/redirect breaks.
 let allowedHosts = ["watched.cx"]
 /// Bot-check pages the site may send you through ("I am human").

@@ -94,11 +94,10 @@ final class Blocker {
     }
 
     /// Pulls blocklist.json from the repo. Returns true if the list changed and was recompiled.
-    func refresh(token: String?) async -> Bool {
+    func refresh() async -> Bool {
         var req = URLRequest(url: URL(string: repoAPI + "/contents/blocklist.json")!)
         req.setValue("application/vnd.github.raw", forHTTPHeaderField: "Accept")
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        if let t = token { req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization") }
 
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,

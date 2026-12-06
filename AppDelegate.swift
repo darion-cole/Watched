@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             let endpoint = NWEndpoint.hostPort(host: "127.0.0.1",
                                                port: NWEndpoint.Port(rawValue: warpProxyPort)!)
             config.websiteDataStore.proxyConfigurations = [ProxyConfiguration(socksv5Proxy: endpoint)]
-            routeLabel = "via WARP proxy"
+            routeLabel = "via WARP"
         }
 
         // One content controller shared by every pane: scripts, blocker and message handler set once.
@@ -67,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                           backing: .buffered, defer: false)
         window.titlebarAppearsTransparent = true
         window.backgroundColor = .black
-        window.title = "Watched — \(routeLabel)"
+        window.title = routeLabel == "direct" ? "Watched" : "Watched — \(routeLabel)"
 
         container.frame = window.contentRect(forFrameRect: window.frame)
 
@@ -114,7 +114,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         wv.allowsBackForwardNavigationGestures = true
         wv.allowsMagnification = true
         wv.underPageBackgroundColor = .black   // no white flash while pages load
-        wv.isInspectable = true                // Safari ▸ Develop menu can inspect the app
         wv.autoresizingMask = [.width, .height]
         wv.isHidden = true
         container.addSubview(wv, positioned: .below, relativeTo: overlay)
@@ -232,7 +231,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             Task { @MainActor in
                 guard let self, let pane, pane.awaitingCommit else { return }
                 self.setError(pane, "Still loading…",
-                              "The site hasn't responded after 25 seconds (\(self.routeLabel)). On school Wi-Fi, make sure WARP is connected.")
+                              "The site hasn't responded after 25 seconds. Check your internet connection. " +
+                              "If the site is blocked on your network, a VPN such as Cloudflare WARP (1.1.1.1) can help.")
             }
         }
     }
@@ -281,7 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func refreshBlocklist() {
         Task { @MainActor in
-            if await Blocker.shared.refresh(token: Updater.shared.token) { self.applyBlocker() }
+            if await Blocker.shared.refresh() { self.applyBlocker() }
         }
     }
 
@@ -367,7 +367,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         p.awaitingCommit = false
         p.watchdog?.invalidate()
         setError(p, "Couldn't load Watched",
-                 "\(error.localizedDescription) (\(routeLabel)). On school Wi-Fi, make sure WARP is connected.")
+                 "\(error.localizedDescription) Check your internet connection. " +
+                 "If the site is blocked on your network, a VPN such as Cloudflare WARP (1.1.1.1) can help.")
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -393,12 +394,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu()
+        let about = NSMenuItem(title: "About Watched", action: #selector(showAbout(_:)), keyEquivalent: "")
+        about.target = self
+        appMenu.addItem(about)
+        appMenu.addItem(.separator())
         let upd = NSMenuItem(title: "Check for Updates…", action: #selector(Updater.checkNow(_:)), keyEquivalent: "")
         upd.target = Updater.shared
         appMenu.addItem(upd)
-        let tok = NSMenuItem(title: "GitHub Token for Updates…", action: #selector(Updater.setToken(_:)), keyEquivalent: "")
-        tok.target = Updater.shared
-        appMenu.addItem(tok)
+        let kofi = NSMenuItem(title: "Support Watched on Ko-fi…", action: #selector(openKofi(_:)), keyEquivalent: "")
+        kofi.target = self
+        appMenu.addItem(kofi)
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Hide Watched", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(.separator())
@@ -446,6 +451,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         viewItem.submenu = viewMenu
 
         NSApp.mainMenu = main
+    }
+
+    @objc func openKofi(_ sender: Any?) { NSWorkspace.shared.open(kofiURL) }
+
+    @objc func showAbout(_ sender: Any?) {
+        let credits = NSMutableAttributedString(
+            string: "A fast, native Mac app for watched.cx.\nNot affiliated with watched.cx.\n\n",
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
+        credits.append(NSAttributedString(string: "Support Watched on Ko-fi",
+                                          attributes: [.link: kofiURL, .font: NSFont.systemFont(ofSize: 11)]))
+        credits.append(NSAttributedString(string: "   ·   ", attributes: [.font: NSFont.systemFont(ofSize: 11)]))
+        credits.append(NSAttributedString(string: "Source on GitHub",
+                                          attributes: [.link: URL(string: "https://github.com/darion-cole/Watched")!,
+                                                       .font: NSFont.systemFont(ofSize: 11)]))
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     /// Chromecast only works through Chrome's built-in Cast support, which WebKit doesn't have.
